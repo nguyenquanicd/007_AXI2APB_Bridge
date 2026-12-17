@@ -96,6 +96,7 @@ module m_axi2apb_rd_seq #(
   logic [31:0] reg_rd_data;
   logic [1:0] reg_rd_resp;
   logic w_ar_valid;
+  logic w_ar_burst_valid;
   logic w_ar_wrap_len_valid;
   logic w_ar_cross_4k;
   logic [31:0] w_ar_size_bytes;
@@ -120,7 +121,7 @@ module m_axi2apb_rd_seq #(
 
   // Request validation and 4-KiB range calculation use the accepted AR payload.
   always_comb begin : p_com_ar_check
-    w_ar_valid           = 1'b1;
+    w_ar_burst_valid     = 1'b1;
     w_ar_wrap_len_valid  = 1'b0;
     w_ar_cross_4k        = 1'b0;
     w_ar_size_bytes      = $bits(w_ar_size_bytes)'(LPARA_COUNT_ONE << i_axi_arsize);
@@ -169,7 +170,7 @@ module m_axi2apb_rd_seq #(
                              i_axi_araddr & ~(w_ar_size_bytes - LPARA_COUNT_ONE));
         w_ar_total_bytes = {1'b0, w_ar_size_bytes};
         if (i_axi_arlen > LPARA_FIXED_MAX_LEN[7:0])
-          w_ar_valid = 1'b0;
+          w_ar_burst_valid = 1'b0;
       end
       LPARA_BURST_INCR[1:0]: begin
         w_ar_base_addr   = $bits(w_ar_base_addr)'(
@@ -181,12 +182,12 @@ module m_axi2apb_rd_seq #(
         w_ar_total_bytes = {1'b0, w_ar_wrap_bytes};
         if (!w_ar_wrap_len_valid ||
             ((i_axi_araddr & (w_ar_size_bytes - LPARA_COUNT_ONE)) != 32'd0))
-          w_ar_valid = 1'b0;
+          w_ar_burst_valid = 1'b0;
       end
       default: begin
         w_ar_base_addr   = i_axi_araddr & ~(w_ar_size_bytes - LPARA_COUNT_ONE);
         w_ar_total_bytes = {1'b0, w_ar_size_bytes};
-        w_ar_valid       = 1'b0;
+        w_ar_burst_valid = 1'b0;
       end
     endcase
 
@@ -195,13 +196,12 @@ module m_axi2apb_rd_seq #(
                                           LPARA_4K_PAGE_SHIFT);
     w_ar_cross_4k = (w_ar_end_page != {1'b0, i_axi_araddr[31:12]});
 
-    if (i_axi_arsize > LPARA_SIZE_MAX[2:0])
-      w_ar_valid = 1'b0;
-    if ((i_axi_arcache != LPARA_CACHE_DEV_NB[3:0]) &&
-        (i_axi_arcache != LPARA_CACHE_DEV_B[3:0]))
-      w_ar_valid = 1'b0;
-    if (w_ar_cross_4k)
-      w_ar_valid = 1'b0;
+    // AR is legal only when burst, size, cache and 4-KiB checks all pass.
+    w_ar_valid = w_ar_burst_valid &
+                 (i_axi_arsize <= LPARA_SIZE_MAX[2:0]) &
+                 ((i_axi_arcache == LPARA_CACHE_DEV_NB[3:0]) |
+                  (i_axi_arcache == LPARA_CACHE_DEV_B[3:0])) &
+                 ~w_ar_cross_4k;
   end
 
   // The next AXI beat address follows FIXED, INCR, or WRAP burst address rules.
@@ -354,39 +354,52 @@ module m_axi2apb_rd_seq #(
       reg_rd_data        <= '0;
       reg_rd_resp        <= LPARA_RESP_OKAY[1:0];
     end else begin
-      if ((reg_fsm_rd_current_state == ENUM_ST_IDLE) && i_gnt_rd && i_axi_arvalid) begin
-        reg_rd_id         <= i_axi_arid;
-        reg_rd_addr       <= i_axi_araddr;
-        reg_rd_len        <= i_axi_arlen;
-        reg_rd_size       <= i_axi_arsize;
-        reg_rd_burst      <= i_axi_arburst;
-        reg_rd_prot       <= i_axi_arprot;
-        reg_rd_beats_left <= $bits(reg_rd_beats_left)'({1'b0, i_axi_arlen} + LPARA_COUNT_ONE);
-        reg_rd_data       <= 32'd0;
-        if (w_ar_valid)
-          reg_rd_resp <= LPARA_RESP_OKAY[1:0];
-        else
-          reg_rd_resp <= LPARA_RESP_SLVERR[1:0];
-      end
-      if ((reg_fsm_rd_current_state == ENUM_ST_WAIT) && i_rsp_valid) begin
-        if (i_rsp_err) begin
-          reg_rd_data <= 32'd0;
-          reg_rd_resp <= LPARA_RESP_SLVERR[1:0];
-        end else begin
-          reg_rd_data <= i_rsp_data;
-          reg_rd_resp <= LPARA_RESP_OKAY[1:0];
+      case (reg_fsm_rd_current_state)
+        ENUM_ST_IDLE: begin
+          if (i_gnt_rd && i_axi_arvalid) begin
+            reg_rd_id         <= i_axi_arid;
+            reg_rd_addr       <= i_axi_araddr;
+            reg_rd_len        <= i_axi_arlen;
+            reg_rd_size       <= i_axi_arsize;
+            reg_rd_burst      <= i_axi_arburst;
+            reg_rd_prot       <= i_axi_arprot;
+            reg_rd_beats_left <= $bits(reg_rd_beats_left)'({1'b0, i_axi_arlen} + LPARA_COUNT_ONE);
+            reg_rd_data       <= 32'd0;
+            if (w_ar_valid)
+              reg_rd_resp <= LPARA_RESP_OKAY[1:0];
+            else
+              reg_rd_resp <= LPARA_RESP_SLVERR[1:0];
+          end
         end
-      end
-      if (((reg_fsm_rd_current_state == ENUM_ST_RESP) ||
-           (reg_fsm_rd_current_state == ENUM_ST_ERR)) && i_axi_rready &&
-          (reg_rd_beats_left != 9'd1)) begin
-        reg_rd_beats_left <= $bits(reg_rd_beats_left)'(reg_rd_beats_left - 9'd1);
-        reg_rd_addr       <= w_rd_nxt_addr;
-        if (reg_fsm_rd_current_state == ENUM_ST_ERR) begin
-          reg_rd_data <= 32'd0;
-          reg_rd_resp <= LPARA_RESP_SLVERR[1:0];
+        ENUM_ST_WAIT: begin
+          if (i_rsp_valid) begin
+            if (i_rsp_err) begin
+              reg_rd_data <= 32'd0;
+              reg_rd_resp <= LPARA_RESP_SLVERR[1:0];
+            end else begin
+              reg_rd_data <= i_rsp_data;
+              reg_rd_resp <= LPARA_RESP_OKAY[1:0];
+            end
+          end
         end
-      end
+        ENUM_ST_RESP: begin
+          if (i_axi_rready && (reg_rd_beats_left != 9'd1)) begin
+            reg_rd_beats_left <= $bits(reg_rd_beats_left)'(reg_rd_beats_left - 9'd1);
+            reg_rd_addr       <= w_rd_nxt_addr;
+          end
+        end
+        ENUM_ST_ERR: begin
+          if (i_axi_rready && (reg_rd_beats_left != 9'd1)) begin
+            reg_rd_beats_left <= $bits(reg_rd_beats_left)'(reg_rd_beats_left - 9'd1);
+            reg_rd_addr       <= w_rd_nxt_addr;
+            reg_rd_data       <= 32'd0;
+            reg_rd_resp       <= LPARA_RESP_SLVERR[1:0];
+          end
+        end
+        default: begin
+          reg_rd_resp <= reg_rd_resp;
+        end
+      endcase
     end
   end
 

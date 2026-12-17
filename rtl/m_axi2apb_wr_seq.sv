@@ -100,6 +100,7 @@ module m_axi2apb_wr_seq #(
   logic [3:0] reg_wr_strb;
   logic reg_wr_err;
   logic w_aw_valid;
+  logic w_aw_burst_valid;
   logic w_aw_wrap_len_valid;
   logic w_aw_cross_4k;
   logic [31:0] w_aw_size_bytes;
@@ -124,7 +125,7 @@ module m_axi2apb_wr_seq #(
 
   // Validate AW attributes and ensure the declared request stays within one 4-KiB region.
   always_comb begin : p_com_aw_check
-    w_aw_valid = 1'b1;
+    w_aw_burst_valid = 1'b1;
     w_aw_wrap_len_valid = 1'b0;
     w_aw_cross_4k = 1'b0;
     w_aw_size_bytes = $bits(w_aw_size_bytes)'(LPARA_COUNT_ONE << i_axi_awsize);
@@ -170,7 +171,7 @@ module m_axi2apb_wr_seq #(
     case (i_axi_awburst)
       LPARA_BURST_FIXED[1:0]: begin
         if (i_axi_awlen > LPARA_FIXED_MAX_LEN[7:0])
-          w_aw_valid = 1'b0;
+          w_aw_burst_valid = 1'b0;
       end
       LPARA_BURST_INCR[1:0]: begin
         w_aw_total_bytes = {24'd0, w_aw_beats} << i_axi_awsize;
@@ -180,10 +181,10 @@ module m_axi2apb_wr_seq #(
         w_aw_total_bytes = {1'b0, w_aw_wrap_bytes};
         if (!w_aw_wrap_len_valid ||
             ((i_axi_awaddr & (w_aw_size_bytes - LPARA_COUNT_ONE)) != 32'd0))
-          w_aw_valid = 1'b0;
+          w_aw_burst_valid = 1'b0;
       end
       default: begin
-        w_aw_valid = 1'b0;
+        w_aw_burst_valid = 1'b0;
       end
     endcase
 
@@ -191,13 +192,12 @@ module m_axi2apb_wr_seq #(
                                            w_aw_total_bytes - 33'd1) >>
                                           LPARA_4K_PAGE_SHIFT);
     w_aw_cross_4k = (w_aw_end_page != {1'b0, i_axi_awaddr[31:12]});
-    if (i_axi_awsize > LPARA_SIZE_MAX[2:0])
-      w_aw_valid = 1'b0;
-    if ((i_axi_awcache != LPARA_CACHE_DEV_NB[3:0]) &&
-        (i_axi_awcache != LPARA_CACHE_DEV_B[3:0]))
-      w_aw_valid = 1'b0;
-    if (w_aw_cross_4k)
-      w_aw_valid = 1'b0;
+    // AW is legal only when burst, size, cache and 4-KiB checks all pass.
+    w_aw_valid = w_aw_burst_valid &
+                 (i_axi_awsize <= LPARA_SIZE_MAX[2:0]) &
+                 ((i_axi_awcache == LPARA_CACHE_DEV_NB[3:0]) |
+                  (i_axi_awcache == LPARA_CACHE_DEV_B[3:0])) &
+                 ~w_aw_cross_4k;
   end
 
   // Advance FIXED, INCR, and WRAP addresses according to the accepted AW context.
@@ -320,6 +320,8 @@ module m_axi2apb_wr_seq #(
   end
 
   // Register the write context and preserve aggregate error status until B is accepted.
+  // The beat address advances only when the APB controller accepts the request (REQ),
+  // so PADDR, PWDATA and PSTRB of one APB write always belong to the same AXI beat.
   always_ff @(posedge i_clk_axi) begin : p_ff_wr_state
     if (!i_rst_n_axi) begin
       reg_wr_id <= '0;
@@ -333,26 +335,42 @@ module m_axi2apb_wr_seq #(
       reg_wr_strb <= '0;
       reg_wr_err <= 1'b0;
     end else begin
-      if ((reg_fsm_wr_current_state == ENUM_ST_IDLE) && i_gnt_wr && i_axi_awvalid) begin
-        reg_wr_id <= i_axi_awid;
-        reg_wr_addr <= i_axi_awaddr;
-        reg_wr_len <= i_axi_awlen;
-        reg_wr_size <= i_axi_awsize;
-        reg_wr_burst <= i_axi_awburst;
-        reg_wr_prot <= i_axi_awprot;
-        reg_wr_beats_left <= $bits(reg_wr_beats_left)'({1'b0, i_axi_awlen} + LPARA_COUNT_ONE);
-        reg_wr_err <= ~w_aw_valid;
-      end
-      if ((reg_fsm_wr_current_state == ENUM_ST_WDAT) && i_axi_wvalid) begin
-        reg_wr_data <= i_axi_wdata;
-        reg_wr_strb <= i_axi_wstrb;
-        reg_wr_beats_left <= $bits(reg_wr_beats_left)'(reg_wr_beats_left - 9'd1);
-        reg_wr_addr <= w_wr_nxt_addr;
-      end
-      if ((reg_fsm_wr_current_state == ENUM_ST_DRAIN) && i_axi_wvalid)
-        reg_wr_beats_left <= $bits(reg_wr_beats_left)'(reg_wr_beats_left - 9'd1);
-      if ((reg_fsm_wr_current_state == ENUM_ST_WAIT) && i_rsp_valid && i_rsp_err)
-        reg_wr_err <= 1'b1;
+      case (reg_fsm_wr_current_state)
+        ENUM_ST_IDLE: begin
+          if (i_gnt_wr && i_axi_awvalid) begin
+            reg_wr_id <= i_axi_awid;
+            reg_wr_addr <= i_axi_awaddr;
+            reg_wr_len <= i_axi_awlen;
+            reg_wr_size <= i_axi_awsize;
+            reg_wr_burst <= i_axi_awburst;
+            reg_wr_prot <= i_axi_awprot;
+            reg_wr_beats_left <= $bits(reg_wr_beats_left)'({1'b0, i_axi_awlen} + LPARA_COUNT_ONE);
+            reg_wr_err <= ~w_aw_valid;
+          end
+        end
+        ENUM_ST_WDAT: begin
+          if (i_axi_wvalid) begin
+            reg_wr_data <= i_axi_wdata;
+            reg_wr_strb <= i_axi_wstrb;
+            reg_wr_beats_left <= $bits(reg_wr_beats_left)'(reg_wr_beats_left - 9'd1);
+          end
+        end
+        ENUM_ST_REQ: begin
+          if (i_req_ready)
+            reg_wr_addr <= w_wr_nxt_addr;
+        end
+        ENUM_ST_WAIT: begin
+          if (i_rsp_valid && i_rsp_err)
+            reg_wr_err <= 1'b1;
+        end
+        ENUM_ST_DRAIN: begin
+          if (i_axi_wvalid)
+            reg_wr_beats_left <= $bits(reg_wr_beats_left)'(reg_wr_beats_left - 9'd1);
+        end
+        default: begin
+          reg_wr_err <= reg_wr_err;
+        end
+      endcase
     end
   end
 

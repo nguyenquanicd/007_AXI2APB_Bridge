@@ -1,0 +1,6 @@
+== rtl\m_axi2apb_apb_ctrl.sv (4)
+  252: reg_rd_rsp_valid          <= 1'b0;
+  255: reg_wr_rsp_valid          <= 1'b0;
+  258: reg_rd_rsp_valid          <= 1'b0;
+  259: reg_wr_rsp_valid          <= 1'b0;
+RESULT: 4 hits in 4 files

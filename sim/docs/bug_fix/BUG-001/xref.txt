@@ -1,0 +1,41 @@
+== reg_wr_addr: assign 3, decl 1, read 8
+  m_axi2apb_wr_seq.sv:93  decl    -                        logic [31:0] reg_wr_addr;
+  m_axi2apb_wr_seq.sv:211  read    p_com_wr_addr            w_wr_wrap_base = reg_wr_addr;
+  m_axi2apb_wr_seq.sv:212  read    p_com_wr_addr            w_wr_addr_plus_size = $bits(w_wr_addr_plus_size)'(reg_wr_addr + w_wr_size_bytes);
+  m_axi2apb_wr_seq.sv:213  read    p_com_wr_addr            w_wr_nxt_addr = reg_wr_addr;
+  m_axi2apb_wr_seq.sv:226  read    p_com_wr_addr            w_wr_wrap_base = reg_wr_addr & w_wr_wrap_mask;
+  m_axi2apb_wr_seq.sv:229  read    p_com_wr_addr            LPARA_BURST_FIXED[1:0]: w_wr_nxt_addr = reg_wr_addr;
+  m_axi2apb_wr_seq.sv:231  read    p_com_wr_addr            w_wr_nxt_addr = $bits(w_wr_nxt_addr)'((reg_wr_addr & ~w_wr_size_mask) + w_wr_size_bytes);
+  m_axi2apb_wr_seq.sv:238  read    p_com_wr_addr            default: w_wr_nxt_addr = reg_wr_addr;
+  m_axi2apb_wr_seq.sv:294  read    p_com_wr_outputs         o_req_addr = {reg_wr_addr[31:2], 2'b00};
+  m_axi2apb_wr_seq.sv:326  assign  p_ff_wr_state            reg_wr_addr <= '0;
+  m_axi2apb_wr_seq.sv:338  assign  p_ff_wr_state            reg_wr_addr <= i_axi_awaddr;
+  m_axi2apb_wr_seq.sv:350  assign  p_ff_wr_state            reg_wr_addr <= w_wr_nxt_addr;
+== o_req_addr: assign 2, decl 2
+  m_axi2apb_rd_seq.sv:67  decl    -                        output logic [31:0]              o_req_addr,
+  m_axi2apb_rd_seq.sv:314  assign  p_com_rd_outputs         o_req_addr     = {reg_rd_addr[31:2], 2'b00};
+  m_axi2apb_wr_seq.sv:68  decl    -                        output logic [31:0]              o_req_addr,
+  m_axi2apb_wr_seq.sv:294  assign  p_com_wr_outputs         o_req_addr = {reg_wr_addr[31:2], 2'b00};
+== w_wr_nxt_addr: assign 6, decl 1, read 1
+  m_axi2apb_wr_seq.sv:123  decl    -                        logic [31:0] w_wr_nxt_addr;
+  m_axi2apb_wr_seq.sv:213  assign  p_com_wr_addr            w_wr_nxt_addr = reg_wr_addr;
+  m_axi2apb_wr_seq.sv:229  assign  p_com_wr_addr            LPARA_BURST_FIXED[1:0]: w_wr_nxt_addr = reg_wr_addr;
+  m_axi2apb_wr_seq.sv:231  assign  p_com_wr_addr            w_wr_nxt_addr = $bits(w_wr_nxt_addr)'((reg_wr_addr & ~w_wr_size_mask) + w_wr_size_bytes);
+  m_axi2apb_wr_seq.sv:234  assign  p_com_wr_addr            w_wr_nxt_addr = w_wr_wrap_base;
+  m_axi2apb_wr_seq.sv:236  assign  p_com_wr_addr            w_wr_nxt_addr = w_wr_addr_plus_size;
+  m_axi2apb_wr_seq.sv:238  assign  p_com_wr_addr            default: w_wr_nxt_addr = reg_wr_addr;
+  m_axi2apb_wr_seq.sv:350  read    p_ff_wr_state            reg_wr_addr <= w_wr_nxt_addr;
+== reg_rd_addr: assign 3, decl 1, read 8
+  m_axi2apb_rd_seq.sv:90  decl    -                        logic [31:0] reg_rd_addr;
+  m_axi2apb_rd_seq.sv:215  read    p_com_rd_addr            w_rd_wrap_base  = reg_rd_addr & w_rd_wrap_mask;
+  m_axi2apb_rd_seq.sv:216  read    p_com_rd_addr            w_rd_addr_plus_size = $bits(w_rd_addr_plus_size)'(reg_rd_addr + w_rd_size_bytes);
+  m_axi2apb_rd_seq.sv:217  read    p_com_rd_addr            w_rd_nxt_addr  = reg_rd_addr;
+  m_axi2apb_rd_seq.sv:240  read    p_com_rd_addr            w_rd_wrap_base  = reg_rd_addr & w_rd_wrap_mask;
+  m_axi2apb_rd_seq.sv:244  read    p_com_rd_addr            w_rd_nxt_addr = reg_rd_addr;
+  m_axi2apb_rd_seq.sv:247  read    p_com_rd_addr            w_rd_nxt_addr = $bits(w_rd_nxt_addr)'((reg_rd_addr & ~w_rd_size_mask) + w_rd_size_bytes);
+  m_axi2apb_rd_seq.sv:256  read    p_com_rd_addr            w_rd_nxt_addr = reg_rd_addr;
+  m_axi2apb_rd_seq.sv:314  read    p_com_rd_outputs         o_req_addr     = {reg_rd_addr[31:2], 2'b00};
+  m_axi2apb_rd_seq.sv:348  assign  p_ff_rd_state            reg_rd_addr        <= '0;
+  m_axi2apb_rd_seq.sv:359  assign  p_ff_rd_state            reg_rd_addr       <= i_axi_araddr;
+  m_axi2apb_rd_seq.sv:384  assign  p_ff_rd_state            reg_rd_addr       <= w_rd_nxt_addr;
+RESULT: 36 references in 4 files

@@ -1,0 +1,85 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "B001-BEF-01",
+      "test": "T_WR_INCR2",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "B001-BEF-02",
+      "test": "T_WR_WRAP4",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "B001-BEF-03",
+      "test": "T_WR_FIXED2",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "before",
+      "result": "PASS"
+    },
+    {
+      "run_id": "B001-BEF-04",
+      "test": "T_WR_INCR4K",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "B001-BEF-05",
+      "test": "T_RD_INCR2",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "before",
+      "result": "PASS"
+    },
+    {
+      "run_id": "B001-AFT-01",
+      "test": "T_WR_INCR2",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "B001-AFT-02",
+      "test": "T_WR_WRAP4",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "B001-AFT-03",
+      "test": "T_WR_FIXED2",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "B001-AFT-04",
+      "test": "T_WR_INCR4K",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "B001-AFT-05",
+      "test": "T_RD_INCR2",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

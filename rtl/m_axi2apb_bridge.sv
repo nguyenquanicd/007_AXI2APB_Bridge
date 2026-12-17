@@ -12,7 +12,9 @@ module m_axi2apb_bridge #(
   // Parameter Description: Shared width of AXI read and write transaction IDs.
   // Parameter values: 1 through 16 inclusive; default is 4.
   // Parameter unit: bit
-  parameter logic [31:0] PARA_AXI_ID_W = 32'd4
+  parameter logic [31:0] PARA_AXI_ID_W = 32'd4,
+  localparam logic [31:0] LPARA_ID_W_MIN = 32'd1,
+  localparam logic [31:0] LPARA_ID_W_MAX = 32'd16
 ) (
   // Shared clock and synchronous reset
   input  wire                      i_clk_axi,
@@ -71,6 +73,14 @@ module m_axi2apb_bridge #(
   input  wire  [31:0]              i_apb_prdata,
   input  wire                      i_apb_pslverr
 );
+
+  // Reject PARA_AXI_ID_W outside 1 through 16 at elaboration (specification section 8).
+  // The branch instantiates a module that is deliberately not defined, so every simulation,
+  // lint and synthesis frontend stops with "unknown module m_axi2apb_illegal_para_axi_id_w".
+  // A legal width removes the branch; no logic is added.
+  if ((PARA_AXI_ID_W < LPARA_ID_W_MIN) || (PARA_AXI_ID_W > LPARA_ID_W_MAX)) begin : gen_illegal_id_w
+    m_axi2apb_illegal_para_axi_id_w u_illegal_para_axi_id_w ();
+  end
 
   // Read sequencer and shared controller interface.
   logic w_gnt_rd;

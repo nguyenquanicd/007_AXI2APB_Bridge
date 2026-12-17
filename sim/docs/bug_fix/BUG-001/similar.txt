@@ -1,0 +1,5 @@
+== rtl\m_axi2apb_rd_seq.sv (1)
+  384: reg_rd_addr       <= w_rd_nxt_addr;
+== rtl\m_axi2apb_wr_seq.sv (1)
+  350: reg_wr_addr <= w_wr_nxt_addr;
+RESULT: 2 hits in 4 files
