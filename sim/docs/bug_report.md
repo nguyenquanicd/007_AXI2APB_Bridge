@@ -16,12 +16,12 @@
 
 | Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
 |---|---|---|---|---|---|---|
-| BUG-001 | Địa chỉ APB của beat ghi đi trước dữ liệu một beat | High | RTL defect | Fix RTL | Fix RTL | Open |
+| BUG-001 | Địa chỉ APB của beat ghi đi trước dữ liệu một beat | High | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-002 | Quy tắc cập nhật ưu tiên AR/AW sau giao dịch không tranh chấp | Medium | Specification ambiguity | Need more info | Pending | Open |
-| BUG-003 | ID width ngoài miền hợp lệ vẫn elaboration thành công | Medium | RTL defect | Fix RTL | Fix RTL | Open |
+| BUG-003 | ID width ngoài miền hợp lệ vẫn elaboration thành công | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-004 | Nhiều waveform APB mâu thuẫn với điều kiện hoàn thành | Medium | Specification defect | Update document | Pending | Open |
 | BUG-005 | Waveform AXI minh họa payload hoặc VALID đổi trước handshake | Medium | Specification defect | Update document | Pending | Open |
-| BUG-006 | RTL rule checker báo 16 lỗi COM-13 | Medium | RTL defect | Fix RTL | Fix RTL | Open |
+| BUG-006 | RTL rule checker báo 16 lỗi COM-13 | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 
 ## 2. Summary
 
@@ -34,7 +34,7 @@
 | Low | 0 |
 | Pending confirmation | 3 |
 | Engineer confirmed | 3 |
-| Closed | 0 |
+| Closed | 3 |
 
 ## 3. Bugs
 
@@ -62,8 +62,8 @@
 | Engineer Confirmation | Fix RTL |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `rtl/m_axi2apb_wr_seq.sv` `p_ff_wr_state`: bỏ cập nhật `reg_wr_addr` khi bắt tay W (WDAT); địa chỉ chỉ tiến khi REQ được APB controller nhận (`i_req_ready`). Cặp fail-before/pass-after: B001-BEF-01→B001-AFT-01, B001-BEF-02→B001-AFT-02, B001-BEF-04→B001-AFT-04. Lint Verilator ID_W=1/4/16 không có warning mới. Kế hoạch: `bug_fix/BUG-001/fix_plan.md`. Commit: (chờ). |
-| Status | Open |
+| Resolution | `rtl/m_axi2apb_wr_seq.sv` `p_ff_wr_state`: bỏ cập nhật `reg_wr_addr` khi bắt tay W (WDAT); địa chỉ chỉ tiến khi REQ được APB controller nhận (`i_req_ready`). Cặp fail-before/pass-after: B001-BEF-01→B001-AFT-01, B001-BEF-02→B001-AFT-02, B001-BEF-04→B001-AFT-04. Lint Verilator ID_W=1/4/16 không có warning mới. Kế hoạch: `bug_fix/BUG-001/fix_plan.md`. Commit: `9d6a26c` (nhánh `fix/bug-001`). |
+| Status | Closed |
 
 ### BUG-002 Quy tắc cập nhật ưu tiên AR/AW sau giao dịch không tranh chấp
 
@@ -116,8 +116,8 @@
 | Engineer Confirmation | Fix RTL |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `rtl/m_axi2apb_bridge.sv`: thêm `LPARA_ID_W_MIN/MAX` và nhánh generate `gen_illegal_id_w` khởi tạo module cố ý không tồn tại khi tham số ngoài 1–16. Không dùng `$error` vì quy tắc P14 cấm system task trong RTL thiết kế; cách này dừng ở mọi frontend, kể cả khi định nghĩa `VLSIT_SYNTHESIS`. Phương án B do kỹ sư chọn ngày 2026-12-18. Commit: (chờ). |
-| Status | Open |
+| Resolution | `rtl/m_axi2apb_bridge.sv`: thêm `LPARA_ID_W_MIN/MAX` và nhánh generate `gen_illegal_id_w` khởi tạo module cố ý không tồn tại khi tham số ngoài 1–16. Không dùng `$error` vì quy tắc P14 cấm system task trong RTL thiết kế; cách này dừng ở mọi frontend, kể cả khi định nghĩa `VLSIT_SYNTHESIS`. Phương án B do kỹ sư chọn ngày 2026-12-18. Hồi quy chức năng: B001-BEF-01→B001-AFT-01. Commit: `9d6a26c` (nhánh `fix/bug-001`). |
+| Status | Closed |
 
 ### BUG-004 Nhiều waveform APB mâu thuẫn với điều kiện hoàn thành
 
@@ -197,8 +197,8 @@
 | Engineer Confirmation | Fix RTL |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `p_com_aw_check`/`p_com_ar_check`: thêm `w_aw_burst_valid`/`w_ar_burst_valid` gán trong case burst, `w_*_valid` gán một lần bằng biểu thức bitwise (COM-09). `p_ff_wr_state`/`p_ff_rd_state`: gộp các `if` độc lập thành một `case` theo trạng thái FSM (các trạng thái loại trừ nhau nên hành vi không đổi). Rà thủ công: xung `reg_*_rsp_valid` trong `m_axi2apb_apb_ctrl.sv` hợp lệ theo R-100(c), không sửa. Commit: (chờ). |
-| Status | Open |
+| Resolution | `p_com_aw_check`/`p_com_ar_check`: thêm `w_aw_burst_valid`/`w_ar_burst_valid` gán trong case burst, `w_*_valid` gán một lần bằng biểu thức bitwise (COM-09). `p_ff_wr_state`/`p_ff_rd_state`: gộp các `if` độc lập thành một `case` theo trạng thái FSM (các trạng thái loại trừ nhau nên hành vi không đổi). Hồi quy chức năng: B001-BEF-01→B001-AFT-01, B001-BEF-02→B001-AFT-02, B001-BEF-04→B001-AFT-04. Rà thủ công: xung `reg_*_rsp_valid` trong `m_axi2apb_apb_ctrl.sv` hợp lệ theo R-100(c), không sửa. Commit: `9d6a26c` (nhánh `fix/bug-001`). |
+| Status | Closed |
 
 ## 4. Closing rules
 
