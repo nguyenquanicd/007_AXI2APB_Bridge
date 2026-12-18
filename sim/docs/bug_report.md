@@ -22,9 +22,9 @@
 | BUG-004 | Nhiều waveform APB mâu thuẫn với điều kiện hoàn thành | Medium | Specification defect | Update document | Pending | Open |
 | BUG-005 | Waveform AXI minh họa payload hoặc VALID đổi trước handshake | Medium | Specification defect | Update document | Pending | Open |
 | BUG-006 | RTL rule checker báo 16 lỗi COM-13 | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
-| BUG-007 | make verify skips the existing regression | Medium | Tool or flow issue | Wire the target to the directed regression | Fix RTL | Open |
-| BUG-008 | Failed simulations exit with process status zero | Medium | Testbench defect | Propagate failure to the caller | Fix RTL | Open |
-| BUG-009 | make lint fails on the comment lines of rtl/filelist.f | Medium | Tool or flow issue | Fix the filelist comment syntax | Fix RTL | Open |
+| BUG-007 | make verify skips the existing regression | Medium | Tool or flow issue | Wire the target to the directed regression | Fix RTL | Closed |
+| BUG-008 | Failed simulations exit with process status zero | Medium | Testbench defect | Propagate failure to the caller | Fix RTL | Closed |
+| BUG-009 | make lint fails on the comment lines of rtl/filelist.f | Medium | Tool or flow issue | Fix the filelist comment syntax | Fix RTL | Closed |
 
 ## 2. Summary
 
@@ -37,7 +37,7 @@
 | Low | 0 |
 | Pending confirmation | 3 |
 | Engineer confirmed | 6 |
-| Closed | 3 |
+| Closed | 6 |
 
 ## 3. Bugs
 
@@ -227,8 +227,8 @@
 | Engineer Confirmation | Fix RTL |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `Makefile`: `verify` compiles `tb_axi2apb_bug001` with iverilog from the filelist sources and runs `TESTS` (default: the five directed cases). A case passes only when vvp exits 0 and its log has `TEST <name> PASS`; the target fails when any case fails or when no case ran. The Makefile also sets TMP/TEMP to the simulation folder when they are unset, because MSYS2 make starts with them empty and iverilog then cannot create temporary files. `README.md` documents `make verify`. Fail-before: B007-BEF-01; pass-after: B007-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: (pending). |
-| Status | Open |
+| Resolution | `Makefile`: `verify` compiles `tb_axi2apb_bug001` with iverilog from the filelist sources and runs `TESTS` (default: the five directed cases). A case passes only when vvp exits 0 and its log has `TEST <name> PASS`; the target fails when any case fails or when no case ran. The Makefile also sets TMP/TEMP to the simulation folder when they are unset, because MSYS2 make starts with them empty and iverilog then cannot create temporary files. `README.md` documents `make verify`. Fail-before: B007-BEF-01; pass-after: B007-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: `8acf06c` (branch `fix/bug-007`). |
+| Status | Closed |
 
 ### BUG-008 Failed simulations exit with process status zero
 
@@ -254,8 +254,8 @@
 | Engineer Confirmation | Fix RTL |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `verification/env/tb_axi2apb_bug001.sv`: a PASS still ends with `$finish`; a FAIL and the timeout now print the same `TEST <name> FAIL` line and then call `$fatal(1, ...)`, so the simulator exits nonzero. Fail-before: B008-BEF-01; pass-after: B008-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: (pending). |
-| Status | Open |
+| Resolution | `verification/env/tb_axi2apb_bug001.sv`: a PASS still ends with `$finish`; a FAIL and the timeout now print the same `TEST <name> FAIL` line and then call `$fatal(1, ...)`, so the simulator exits nonzero. Fail-before: B008-BEF-01; pass-after: B008-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: `8acf06c` (branch `fix/bug-007`). |
+| Status | Closed |
 
 
 ### BUG-009 make lint fails on the comment lines of rtl/filelist.f
@@ -282,8 +282,8 @@
 | Engineer Confirmation | Fix RTL |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `rtl/filelist.f:1-3`: comments changed from `#` to `//`, the form the VLSIT lint script and Verilator `-f` files accept. The file list itself is unchanged. Fail-before: B009-BEF-01; pass-after: B009-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: (pending). |
-| Status | Open |
+| Resolution | `rtl/filelist.f:1-3`: comments changed from `#` to `//`, the form the VLSIT lint script and Verilator `-f` files accept. The file list itself is unchanged. Fail-before: B009-BEF-01; pass-after: B009-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: `8acf06c` (branch `fix/bug-007`). |
+| Status | Closed |
 
 ## 4. Closing rules
 
