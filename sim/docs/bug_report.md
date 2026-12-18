@@ -92,7 +92,7 @@
 | Engineer Confirmation | Update document |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `spec/AXI2APB_Bridge_Design_Specification.md` lên phiên bản 0.2: REQ-FUNC-003 (dòng 118) thay cụm "flip the next tie preference" bằng quy tắc rõ ràng (sau khi đọc xong thì AW thắng tie kế tiếp, sau khi ghi xong thì AR thắng; tie đầu sau reset thuộc AR; giao dịch pending một mình không đổi quy tắc); §10.4 mô tả bit ưu tiên và thêm bảng ví dụ bốn chuỗi; thêm DEC-018 ghi quyết định. Không sửa RTL. Còn mở: chú thích `rtl/m_axi2apb_apb_ctrl.sv:91` ("alternate preference after each completed transaction") vẫn dùng cách diễn đạt cũ; quyết định Update document không cho phép sửa RTL, nên cần một thay đổi RTL riêng nếu muốn đồng bộ chú thích. Commit: (pending). |
+| Resolution | `spec/AXI2APB_Bridge_Design_Specification.md` lên phiên bản 0.2: REQ-FUNC-003 (dòng 118) thay cụm "flip the next tie preference" bằng quy tắc rõ ràng (sau khi đọc xong thì AW thắng tie kế tiếp, sau khi ghi xong thì AR thắng; tie đầu sau reset thuộc AR; giao dịch pending một mình không đổi quy tắc); §10.4 mô tả bit ưu tiên và thêm bảng ví dụ bốn chuỗi; thêm DEC-018 ghi quyết định. Không sửa RTL. Còn mở: chú thích `rtl/m_axi2apb_apb_ctrl.sv:91` ("alternate preference after each completed transaction") vẫn dùng cách diễn đạt cũ; quyết định Update document không cho phép sửa RTL, nên cần một thay đổi RTL riêng nếu muốn đồng bộ chú thích. Commit: `b680fcc` (spec v0.2). |
 | Status | Closed |
 
 ### BUG-003 ID width ngoài miền hợp lệ vẫn elaboration thành công
