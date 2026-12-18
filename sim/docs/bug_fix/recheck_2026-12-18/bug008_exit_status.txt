@@ -1,0 +1,8 @@
+Icarus Verilog 14.0 (devel), testbench verification/env/tb_axi2apb_bug001.sv at a48a514
+$ vvp -n tb.vvp +TEST=NOPE
+ERROR unknown test NOPE
+TEST NOPE FAIL (1 errors)
+exit: 0
+$ vvp -n tb.vvp +TEST=T_WR_INCR2
+TEST T_WR_INCR2 PASS
+exit: 0

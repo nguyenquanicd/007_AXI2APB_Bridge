@@ -4,11 +4,11 @@
 |---|---|
 | Document | `sim/docs/bug_report.md` |
 | IP | AXI2APB Bridge, `m_axi2apb_bridge`, commit `6c798c4d7179025f0ae1c8bf89ee5a12a9686cb7` |
-| Version | 0.2 |
+| Version | 0.4 |
 | Date | 2026-12-18 |
 | Status | Bản phân tích chờ quyết định của kỹ sư |
 | Author | AI-generated, Codex (GPT-6) |
-| Companion documents | [Báo cáo review](verification_report.md), [log kiểm tra tĩnh](../../review/axi2apb_static_checks.txt) |
+| Companion documents | [Initial review](verification_report.md), [2026-12-18 recheck](../../review/axi2apb_reverify_2026-12-18.md), [recheck evidence v0.4](bug_fix/recheck_2026-12-18/) |
 
 **How to read this report.** Danh sách tập trung theo R-310. Các mục review tĩnh mô tả đường đi của tín hiệu hoặc mâu thuẫn trong tài liệu. Kỹ sư điền quyết định, tên, ngày và kết quả xử lý.
 
@@ -22,17 +22,20 @@
 | BUG-004 | Nhiều waveform APB mâu thuẫn với điều kiện hoàn thành | Medium | Specification defect | Update document | Pending | Open |
 | BUG-005 | Waveform AXI minh họa payload hoặc VALID đổi trước handshake | Medium | Specification defect | Update document | Pending | Open |
 | BUG-006 | RTL rule checker báo 16 lỗi COM-13 | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
+| BUG-007 | make verify skips the existing regression | Medium | Tool or flow issue | Wire the target to the directed regression | Pending | Open |
+| BUG-008 | Failed simulations exit with process status zero | Medium | Testbench defect | Propagate failure to the caller | Pending | Open |
+| BUG-009 | make lint fails on the comment lines of rtl/filelist.f | Medium | Tool or flow issue | Fix the filelist comment syntax | Pending | Open |
 
 ## 2. Summary
 
 | Item | Count |
 |---|---:|
-| Bugs | 6 |
+| Bugs | 9 |
 | Critical | 0 |
 | High | 1 |
-| Medium | 5 |
+| Medium | 8 |
 | Low | 0 |
-| Pending confirmation | 3 |
+| Pending confirmation | 6 |
 | Engineer confirmed | 3 |
 | Closed | 3 |
 
@@ -48,12 +51,12 @@
 | Found by | Đối chiếu OP-002 và WF-005 với đường AW/W → APB. |
 | Testcase | Review tĩnh CFG-BASE, lần ghi INCR hai beat, AWADDR=0x2000, AWSIZE=2, AWLEN=1, WSTRB=1111/0101, APB luôn ready. |
 | Seed | not random |
-| Log | Chưa có log mô phỏng. Xem bằng chứng review tĩnh. |
-| Reproduction | Đọc `rtl/m_axi2apb_wr_seq.sv:294,336,346` và `rtl/m_axi2apb_apb_ctrl.sv:268` theo thứ tự cạnh clock. Không chạy mô phỏng. |
+| Log | `sim/docs/bug_fix/BUG-001/before_T_WR_INCR2.log:1` (lỗi đầu tiên, PADDR=0x2004 thay vì 0x2000; file log cục bộ, bị `.gitignore` loại). Run ID và kết quả lưu trong `sim/docs/bug_fix/BUG-001/runs.json:5`. |
+| Reproduction | Đọc `rtl/m_axi2apb_wr_seq.sv:294,336,346` và `rtl/m_axi2apb_apb_ctrl.sv:268` theo thứ tự cạnh clock. Không chạy mô phỏng. Mô phỏng (2026-12-18): `iverilog -g2012 -s tb_axi2apb_bug001 -o tb.vvp` với bốn file RTL và `verification/env/tb_axi2apb_bug001.sv`, rồi `vvp -n tb.vvp +TEST=T_WR_INCR2`. |
 | Symptom | Trace tĩnh suy ra PADDR=0x2004 rồi 0x2008 trong khi WDATA/WSTRB vẫn thuộc hai beat ban đầu. Có thể ghi nhầm thanh ghi và vẫn nhận OKAY. WRAP cũng bị xoay địa chỉ một beat; FIXED giữ nguyên địa chỉ. |
 | Expected | `spec/AXI2APB_Bridge_Design_Specification.md:308`, `:338` và `spec/figures/wf-005.json` quy định mỗi beat ghi dùng địa chỉ của chính beat đó. Ví dụ phải ra 0x2000 rồi 0x2004. [Arm IHI 0022H.c §A3.4](https://documentation-service.arm.com/static/602a9df190ee6824a1e02b98#page=51). |
 | Root-cause analysis | `rtl/m_axi2apb_wr_seq.sv:346` chốt dữ liệu và strobe đồng thời cập nhật `reg_wr_addr` ở dòng 350. Ở trạng thái REQ, `o_req_addr` tại dòng 294 đã phản ánh địa chỉ mới. APB controller chốt giá trị đó tại `rtl/m_axi2apb_apb_ctrl.sv:268`. |
-| Evidence | Mô phỏng iverilog 13 với `verification/env/tb_axi2apb_bug001.sv`, ledger `bug_fix/BUG-001/runs.json`. RTL cũ: B001-BEF-01 T_WR_INCR2 FAIL (PADDR 0x2004/0x2008), B001-BEF-02 T_WR_WRAP4 FAIL, B001-BEF-04 T_WR_INCR4K FAIL (beat 2 ghi vào 0x3000, ra ngoài trang 4 KiB), B001-BEF-03 T_WR_FIXED2 PASS, B001-BEF-05 T_RD_INCR2 PASS. RTL đã sửa: B001-AFT-01..05 đều PASS. |
+| Evidence | Mô phỏng Icarus Verilog 14.0 (devel) với `verification/env/tb_axi2apb_bug001.sv`, ledger `bug_fix/BUG-001/runs.json`. RTL cũ: B001-BEF-01 T_WR_INCR2 FAIL (PADDR 0x2004/0x2008), B001-BEF-02 T_WR_WRAP4 FAIL, B001-BEF-04 T_WR_INCR4K FAIL (beat 2 ghi vào 0x3000, ra ngoài trang 4 KiB), B001-BEF-03 T_WR_FIXED2 PASS, B001-BEF-05 T_RD_INCR2 PASS. RTL đã sửa: B001-AFT-01..05 đều PASS. |
 | Classification | RTL defect |
 | Confidence | FACT (kiểm tra mã nguồn, dữ liệu hình hoặc kết quả tool) |
 | Severity | High |
@@ -107,7 +110,7 @@
 | Symptom | Slang trả exit 0 cho cả 0 và 17, giống ba giá trị hợp lệ. |
 | Expected | `spec/AXI2APB_Bridge_Design_Specification.md:296` yêu cầu elaboration error ngoài 1–16. |
 | Root-cause analysis | `rtl/m_axi2apb_bridge.sv:15` khai báo tham số trực tiếp và dùng nó trong port tại dòng 22 rồi truyền xuống các sequencer tại dòng 102 và 135. Top không kiểm tra miền giá trị. |
-| Evidence | Trước sửa: slang exit 0 với PARA_AXI_ID_W=0/1/4/16/17. Sau sửa (`bug_fix/BUG-003/slang_after_id*.log`): 0 và 17 lỗi `unknown module 'm_axi2apb_illegal_para_axi_id_w'`, 1/4/16 exit 0; Verilator báo MODMISSING với 0/17; yosys `read_slang` với 17 báo lỗi. |
+| Evidence | Trước sửa: slang exit 0 với PARA_AXI_ID_W=0/1/4/16/17. Sau sửa (`bug_fix/BUG-003/slang_after_id*.log`): 0 và 17 lỗi `unknown module 'm_axi2apb_illegal_para_axi_id_w'`, 1/4/16 exit 0; Verilator báo MODMISSING với 0/17; yosys `read_slang` với 17 báo lỗi. Bảng sweep trước/sau có thể commit: `sim/docs/bug_fix/BUG-003/slang_sweep.txt:2` (before) và `:7` (after). |
 | Classification | RTL defect |
 | Confidence | FACT (kiểm tra mã nguồn, dữ liệu hình hoặc kết quả tool) |
 | Severity | Medium |
@@ -116,7 +119,7 @@
 | Engineer Confirmation | Fix RTL |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `rtl/m_axi2apb_bridge.sv`: thêm `LPARA_ID_W_MIN/MAX` và nhánh generate `gen_illegal_id_w` khởi tạo module cố ý không tồn tại khi tham số ngoài 1–16. Không dùng `$error` vì quy tắc P14 cấm system task trong RTL thiết kế; cách này dừng ở mọi frontend, kể cả khi định nghĩa `VLSIT_SYNTHESIS`. Phương án B do kỹ sư chọn ngày 2026-12-18. Hồi quy chức năng: B001-BEF-01→B001-AFT-01. Commit: `9d6a26c` (nhánh `fix/bug-001`). |
+| Resolution | `rtl/m_axi2apb_bridge.sv`: thêm `LPARA_ID_W_MIN/MAX` và nhánh generate `gen_illegal_id_w` khởi tạo module cố ý không tồn tại khi tham số ngoài 1–16. Không dùng `$error` vì quy tắc P14 cấm system task trong RTL thiết kế; cách này dừng ở mọi frontend, kể cả khi định nghĩa `VLSIT_SYNTHESIS`. Phương án B do kỹ sư chọn ngày 2026-12-18. Hồi quy chức năng: B001-BEF-01→B001-AFT-01. Commit: `9d6a26c` (nhánh `fix/bug-001`). Fail-before: slang exit 0 với ID_W=0/17 tại `6c798c4` (`sim/docs/bug_fix/BUG-003/slang_sweep.txt:2,6`). Pass-after: exit 1 với 0/17 và exit 0 với 1/4/16 tại HEAD (`:7-11`). |
 | Status | Closed |
 
 ### BUG-004 Nhiều waveform APB mâu thuẫn với điều kiện hoàn thành
@@ -129,12 +132,12 @@
 | Found by | Đối chiếu §6.2, §10.3 và các nguồn WaveJSON. |
 | Testcase | Review tĩnh các cột WaveJSON. Đánh chỉ số cột từ 0. |
 | Seed | not random |
-| Log | Chưa có log mô phỏng. Xem bằng chứng review tĩnh. |
+| Log | `sim/docs/bug_fix/recheck_2026-12-18/wavejson_check.txt:5` (WF-002, mục đầu tiên). Kiểm tra tĩnh, không chạy mô phỏng (not run). |
 | Reproduction | Đọc các chuỗi `o_apb_psel`, `o_apb_penable`, `o_apb_pwrite` trong `spec/figures/wf-*.json` rồi đối chiếu từng cột. |
-| Symptom | WF-002/003/004/005/006/009/010/011/014 có cột PENABLE=1 và PSEL=0. WF-007 đổi PWRITE từ 0 ở setup sang 1 ở access. |
+| Symptom | WF-002/003/004/005/006/009/010/011/014 có cột PENABLE=1 và PSEL=0. WF-007 đổi PWRITE từ 0 ở setup sang 1 ở access. Bổ sung 2026-12-18: WF-005 hạ PWRITE từ 1 xuống 0 giữa setup (cột 6) và access (cột 7) của lần ghi APB thứ hai. |
 | Expected | `spec/AXI2APB_Bridge_Design_Specification.md:194` và `:368` yêu cầu PSEL=1 ở cả setup và access. PWRITE giữ nguyên giữa hai pha. [Arm IHI 0024D §§3.1, 3.3](https://documentation-service.arm.com/static/60d5b505677cf7536a55c245#page=20). |
-| Root-cause analysis | `spec/figures/wf-002.json:36` hạ PSEL ngay khi PENABLE được bật ở dòng 40. Mẫu lặp ở các hình nêu trên. `spec/figures/wf-007.json:19` chỉ bật PWRITE khi access bắt đầu. |
-| Evidence | Ví dụ WF-002 cột 4 có PSEL=0/PENABLE=1. WF-007 cột 1 có PSEL=1/PENABLE=0/PWRITE=0, cột 2 có PSEL=1/PENABLE=1/PWRITE=1. Đây là dữ liệu hình minh họa. |
+| Root-cause analysis | `spec/figures/wf-002.json:36` hạ PSEL ngay khi PENABLE được bật ở dòng 40. Mẫu lặp ở các hình nêu trên. `spec/figures/wf-007.json:19` chỉ bật PWRITE khi access bắt đầu. `spec/figures/wf-005.json:79` (`o_apb_pwrite` = `000111100000`) về 0 tại cột 7 trong khi lần truyền thứ hai mới bắt đầu ở cột 6. |
+| Evidence | Ví dụ WF-002 cột 4 có PSEL=0/PENABLE=1. WF-007 cột 1 có PSEL=1/PENABLE=0/PWRITE=0, cột 2 có PSEL=1/PENABLE=1/PWRITE=1. Đây là dữ liệu hình minh họa. Recheck 2026-12-18 phân tích cả 14 nguồn WaveJSON bằng script; kết quả từng hình trong `sim/docs/bug_fix/recheck_2026-12-18/wavejson_check.txt:4-17`. Danh sách PSEL/PENABLE trùng khớp với báo cáo; thêm WF-005 cho PWRITE. |
 | Classification | Specification defect |
 | Confidence | FACT (kiểm tra mã nguồn, dữ liệu hình hoặc kết quả tool) |
 | Severity | Medium |
@@ -154,14 +157,14 @@
 | Title | Waveform AXI minh họa payload hoặc VALID đổi trước handshake |
 | Level | review |
 | Found by | Đối chiếu REQ-IF-001/009 với WaveJSON. |
-| Testcase | Review tĩnh WF-008 và WF-011, đánh chỉ số cột từ 0. |
+| Testcase | Review tĩnh WF-008, WF-010 và WF-011, đánh chỉ số cột từ 0. |
 | Seed | not random |
-| Log | Chưa có log mô phỏng. Xem bằng chứng review tĩnh. |
+| Log | `sim/docs/bug_fix/recheck_2026-12-18/wavejson_check.txt:11` (WF-008, mục đầu tiên). Kiểm tra tĩnh, không chạy mô phỏng (not run). |
 | Reproduction | Đọc `spec/figures/wf-008.json` nhóm B và `spec/figures/wf-011.json` nhóm W, đối chiếu từng cột VALID/READY. |
-| Symptom | WF-008 đưa BID về x đúng cột BVALID/BREADY cùng cao. WF-011 hạ WVALID trước điểm mà WREADY có thể nhận beat. |
+| Symptom | WF-008 đưa BID về x đúng cột BVALID/BREADY cùng cao. WF-011 hạ WVALID trước điểm mà WREADY có thể nhận beat. Bổ sung 2026-12-18: WF-010 để BRESP là x tại cột 9 trong khi BVALID đã bằng 1. |
 | Expected | `spec/AXI2APB_Bridge_Design_Specification.md:119,127,214` yêu cầu handshake chỉ khi VALID và READY cùng cao và payload ổn định đến lúc handshake. [Arm IHI 0022H.c §A3.2](https://documentation-service.arm.com/static/602a9df190ee6824a1e02b98#page=42). |
-| Root-cause analysis | `spec/figures/wf-008.json:41` kết thúc BID tại cột 8, khi handshake B diễn ra. `spec/figures/wf-011.json:11,15` cho WVALID=0 tại cột 6 khi WREADY=1. |
-| Evidence | Chuỗi WaveJSON là mẫu minh họa. WF-011 không có cột mà WVALID/WREADY cùng cao. |
+| Root-cause analysis | `spec/figures/wf-008.json:41` kết thúc BID tại cột 8, khi handshake B diễn ra. `spec/figures/wf-011.json:11,15` cho WVALID=0 tại cột 6 khi WREADY=1. `spec/figures/wf-010.json:71` (`o_axi_bresp` = `xxxxxxxxxx=.`) chỉ có giá trị từ cột 10, còn BVALID bật từ cột 9. |
+| Evidence | Chuỗi WaveJSON là mẫu minh họa. WF-011 không có cột mà WVALID/WREADY cùng cao. Recheck 2026-12-18 kiểm tra payload của mọi kênh AXI khi VALID=1 trên cả 14 hình: chỉ WF-008 và WF-010 vi phạm (`sim/docs/bug_fix/recheck_2026-12-18/wavejson_check.txt:11,13`); WF-011 vẫn không có handshake W (`:14`). |
 | Classification | Specification defect |
 | Confidence | FACT (kiểm tra mã nguồn, dữ liệu hình hoặc kết quả tool) |
 | Severity | Medium |
@@ -188,7 +191,7 @@
 | Symptom | Tool báo 16 ERROR cùng mã COM-13, exit 1. Đây là lỗi tuân thủ quy tắc coding. |
 | Expected | `spec/AXI2APB_Bridge_Design_Specification.md:591` yêu cầu báo hoặc xử lý phát hiện lint và không có waiver riêng cho IP. |
 | Root-cause analysis | `rtl/m_axi2apb_rd_seq.sv:198` và `rtl/m_axi2apb_wr_seq.sv:194` là các trường hợp gán cùng đích qua các nhánh độc lập. Các khối tuần tự cập nhật state/data cũng bị tool đánh dấu. Xem từng vị trí trong log. |
-| Evidence | `vlsit_rtl_check.py check rtl` (skill vlsit-rtl-generator mới nhất): trước sửa 16 ERROR COM-13 (`bug_fix/BUG-006/rule_before.log`), sau sửa 0 ERROR, 0 WARN, RESULT: PASS (`bug_fix/BUG-006/rule_after.log`). `vlsit_param_elab_check.py` 0 finding. Tương đương hành vi kiểm tra bằng 5 testcase B001-AFT-01..05 PASS; chưa chạy công cụ equivalence hình thức. |
+| Evidence | `vlsit_rtl_check.py check rtl` (skill vlsit-rtl-generator mới nhất): trước sửa 16 ERROR COM-13 (`bug_fix/BUG-006/rule_before.log`), sau sửa 0 ERROR, 0 WARN, RESULT: PASS (`bug_fix/BUG-006/rule_after.log`). `vlsit_param_elab_check.py` 0 finding. Tương đương hành vi kiểm tra bằng 5 testcase B001-AFT-01..05 PASS; chưa chạy công cụ equivalence hình thức. Bản sao có thể commit: `sim/docs/bug_fix/BUG-006/rule_before.txt`, `sim/docs/bug_fix/BUG-006/rule_after.txt`. |
 | Classification | RTL defect |
 | Confidence | FACT (kiểm tra mã nguồn, dữ liệu hình hoặc kết quả tool) |
 | Severity | Medium |
@@ -197,8 +200,90 @@
 | Engineer Confirmation | Fix RTL |
 | Engineer | Designer (confirmed in chat, 2026-12-18) |
 | Date | 2026-12-18 |
-| Resolution | `p_com_aw_check`/`p_com_ar_check`: thêm `w_aw_burst_valid`/`w_ar_burst_valid` gán trong case burst, `w_*_valid` gán một lần bằng biểu thức bitwise (COM-09). `p_ff_wr_state`/`p_ff_rd_state`: gộp các `if` độc lập thành một `case` theo trạng thái FSM (các trạng thái loại trừ nhau nên hành vi không đổi). Hồi quy chức năng: B001-BEF-01→B001-AFT-01, B001-BEF-02→B001-AFT-02, B001-BEF-04→B001-AFT-04. Rà thủ công: xung `reg_*_rsp_valid` trong `m_axi2apb_apb_ctrl.sv` hợp lệ theo R-100(c), không sửa. Commit: `9d6a26c` (nhánh `fix/bug-001`). |
+| Resolution | `p_com_aw_check`/`p_com_ar_check`: thêm `w_aw_burst_valid`/`w_ar_burst_valid` gán trong case burst, `w_*_valid` gán một lần bằng biểu thức bitwise (COM-09). `p_ff_wr_state`/`p_ff_rd_state`: gộp các `if` độc lập thành một `case` theo trạng thái FSM (các trạng thái loại trừ nhau nên hành vi không đổi). Hồi quy chức năng: B001-BEF-01→B001-AFT-01, B001-BEF-02→B001-AFT-02, B001-BEF-04→B001-AFT-04. Rà thủ công: xung `reg_*_rsp_valid` trong `m_axi2apb_apb_ctrl.sv` hợp lệ theo R-100(c), không sửa. Commit: `9d6a26c` (nhánh `fix/bug-001`). Fail-before: 16 ERROR COM-13 (`sim/docs/bug_fix/BUG-006/rule_before.txt:1`). Pass-after: 0 ERROR, 0 WARN (`sim/docs/bug_fix/BUG-006/rule_after.txt:1`). |
 | Status | Closed |
+
+### BUG-007 make verify skips the existing regression
+
+| Field | Value |
+|---|---|
+| ID | BUG-007 |
+| Title | make verify skips the existing regression |
+| Level | block |
+| Found by | Static build entry-point review against REQ-VER-002. |
+| Testcase | Entry-point audit, IP commit `a48a514`, CFG-BASE. |
+| Seed | not random |
+| Log | `review/axi2apb_reverify_2026-12-18_checks.txt:176` shows the inspected recipe. GNU Make itself did not start on this host (Windows process initialization failure). |
+| Reproduction | From the IP directory, inspect `Makefile:21` and run `make verify` in the documented GNU Make environment. The recipe body is a single echo. |
+| Symptom | `make verify` is advertised as compile-and-run, but its only recipe prints that no testbench exists. The directed testbench is already present and was run directly in this review. |
+| Expected | REQ-VER-002 in `spec/AXI2APB_Bridge_Design_Specification.md:139` requires a Makefile entry point for verification. `Makefile:29` advertises compile and execution. |
+| Root-cause analysis | `Makefile:21` leaves TB_TOP unset for simulation and `Makefile:38` only echoes a message. Neither the simulator nor `verification/env/tb_axi2apb_bug001.sv:14` is referenced by the target. |
+| Evidence | The entire recipe and the independently executed directed suite are retained in the recheck logs. Reconfirmed 2026-12-18 on this host with GNU Make 4.4.1 (MSYS2): the target prints the message and exits 0 (`sim/docs/bug_fix/recheck_2026-12-18/make_verify.txt:2-3`). |
+| Classification | Tool or flow issue |
+| Confidence | FACT (Makefile recipe and testbench inventory checked from files). |
+| Severity | Medium. Automation can see a successful recipe with zero cases executed. |
+| Proposed action | Wire the target to compile and run the named cases. Qualify it with a known PASS and a known FAIL. |
+| Conclusion | The project entry point does not execute the existing suite. |
+| Engineer Confirmation | Pending |
+| Engineer |   |
+| Date |   |
+| Resolution |   |
+| Status | Open |
+
+### BUG-008 Failed simulations exit with process status zero
+
+| Field | Value |
+|---|---|
+| ID | BUG-008 |
+| Title | Failed simulations exit with process status zero |
+| Level | block |
+| Found by | Verilator directed run with an invalid testcase selector. |
+| Testcase | `UNKNOWN_SELECTOR_CONTROL`, CFG-BASE ID width 4. |
+| Seed | not random |
+| Log | `review/axi2apb_reverify_2026-12-18_verilator.txt:126` (first explicit error in the negative control). |
+| Reproduction | Run the existing Verilator-built `tb.exe +TEST=UNKNOWN_SELECTOR_CONTROL` as recorded in the recheck log. |
+| Symptom | The testbench reports `TEST UNKNOWN_SELECTOR_CONTROL FAIL (1 errors)` and the executable returns 0. |
+| Expected | Per VLSIT verification rule R-100, a failed test must be reported as failed. A caller determining success from process status needs a nonzero result or a runner that enforces the printed verdict. |
+| Root-cause analysis | `verification/env/tb_axi2apb_bug001.sv:219` prints a failure and line 220 unconditionally calls `$finish`. The timeout branch at lines 225–226 uses the same pattern. |
+| Evidence | The current negative control logs an error, a FAIL verdict, and `exit: 0` in the same run. The recheck evaluated the verdict independently of process status. Reconfirmed 2026-12-18 with Icarus Verilog 14.0 (devel): `+TEST=NOPE` prints FAIL and vvp exits 0; the passing control also exits 0 (`sim/docs/bug_fix/recheck_2026-12-18/bug008_exit_status.txt:4-8`). Icarus compiled the bench without a crash on this host. |
+| Classification | Testbench defect |
+| Confidence | FACT (observed in current simulation). |
+| Severity | Medium. A caller that consumes only process status can accept failed tests. |
+| Proposed action | Propagate a nonzero failure outcome from the bench or the documented runner. Repeat the negative control and run a known passing case as a control. |
+| Conclusion | Testbench failure is currently visible only in text output. |
+| Engineer Confirmation | Pending |
+| Engineer |   |
+| Date |   |
+| Resolution |   |
+| Status | Open |
+
+
+### BUG-009 make lint fails on the comment lines of rtl/filelist.f
+
+| Field | Value |
+|---|---|
+| ID | BUG-009 |
+| Title | make lint fails on the comment lines of rtl/filelist.f |
+| Level | block |
+| Found by | Running the documented `make lint` entry point during the BUG-001 fix and the 2026-12-18 recheck. |
+| Testcase | `make lint` from the IP directory, IP commit `a48a514`, CFG-BASE. |
+| Seed | not random |
+| Log | `sim/docs/bug_fix/recheck_2026-12-18/make_lint.txt:3` |
+| Reproduction | From the IP directory, with GNU Make 4.4.1 and Python 3.12 on PATH, run `make lint`. |
+| Symptom | The lint script stops before Verilator starts: `ERROR: file(s) in the filelist not found: # Master filelist: ...`. Make reports `Makefile:32: lint] Error 2` and exits 2, so no lint result is produced through the documented entry point. |
+| Expected | REQ-VER-002 (`spec/AXI2APB_Bridge_Design_Specification.md:139`) and DEC-015 require the Makefile lint flow to run. The generator's own filelist template writes comments with `//`. |
+| Root-cause analysis | `rtl/filelist.f:1-3` write comments with `#`. `vlsit_lint_rtl.py:250` (vlsit-rtl-generator skill) strips only `//` comments, as its filelist template at `:224` does, so the three comment lines are read as file names. Verilator `-f` files also take `//` comments, not `#`. slang accepts `#`, which is why the slang sweeps passed. |
+| Evidence | `make lint` output in `sim/docs/bug_fix/recheck_2026-12-18/make_lint.txt:1-4`. Direct Verilator lint of the four RTL files (ID width 1, 4, 16) runs and reports only the known `i_axi_wlast` UNUSEDSIGNAL warning (`sim/docs/bug_fix/BUG-001/lint_after_id*.log`, kept locally because `.gitignore` excludes `*.log`). |
+| Classification | Tool or flow issue |
+| Confidence | FACT (command run, script and filelist read). |
+| Severity | Medium. The documented lint entry point gives no lint result, and the RTL lint status can only be obtained by calling Verilator by hand. |
+| Proposed action | Change the three `#` comments in `rtl/filelist.f` to `//`, then rerun `make lint` and confirm one known warning and no error. Alternatively, teach the lint script to skip `#` lines; that is a skill change outside this IP. |
+| Conclusion | The lint step of the project flow is broken; it is not an RTL defect. |
+| Engineer Confirmation | Pending |
+| Engineer |   |
+| Date |   |
+| Resolution |   |
+| Status | Open |
 
 ## 4. Closing rules
 
