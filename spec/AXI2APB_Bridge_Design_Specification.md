@@ -2,7 +2,7 @@
 document_type: asic_ip_design_specification
 document_id: "VLSIT-AXI2APB-SPEC"
 title: "AXI2APB Bridge Design Specification"
-version: "0.1"
+version: "0.2"
 status: "Draft"
 language: "English; RTL baseline SystemVerilog IEEE 1800-2017"
 rtl_rules: "../../spec_template/VLSIT_RTL_Design_Rule.md (VLSIT v2)"
@@ -115,7 +115,7 @@ Each mandatory requirement has a unique ID, source and verification method. Sect
 |---|---|---|---|---|
 | REQ-FUNC-001 | The bridge shall convert each accepted AXI transaction into ordered APB transfers and return its AXI completion. | REF-001/002 | CFG-BASE | Independent model simulation |
 | REQ-FUNC-002 | The bridge shall keep at most one global read or write transaction active. | Decision | CFG-BASE | Assertions |
-| REQ-FUNC-003 | When AR and AW are both pending, the bridge shall grant by round-robin, choose AR for the first tie after reset, and flip the next tie preference after each completed transaction. | Decision; WF-011 | CFG-BASE | Directed arbitration test |
+| REQ-FUNC-003 | When AR and AW are both pending, the bridge shall grant by round-robin: AR wins the first tie after reset, and after each completed transaction the next tie goes to the direction opposite to the one that just completed (AW after a read, AR after a write), whether or not that transaction was granted from a tie. A transaction pending alone is granted without changing this rule. | Decision; WF-011 | CFG-BASE | Directed arbitration test |
 | REQ-IF-001 | The bridge shall accept an AXI transfer only when VALID and READY are high at rising ACLK. | REF-001 A3.1–A3.2 | CFG-BASE | AXI checker |
 | REQ-IF-002 | The bridge shall support FIXED (1–16 beats), INCR (1–256 beats), and WRAP (2/4/8/16 beats). | REF-001 A3.4 | CFG-BASE | Burst scoreboard |
 | REQ-IF-003 | The bridge shall support AxSIZE 0/1/2 (1/2/4 bytes); reject unsupported size/burst and 4-KiB crossing without APB. | REF-001 A3.4; decision | CFG-BASE | Negative tests |
@@ -369,7 +369,16 @@ Sample on rising CLK-AXI. APB setup is PSEL=1/PENABLE=0; access is PSEL=1/PENABL
 
 ### 10.4 Arbitration, buffering, and throughput
 
-AR/AW arbitration is round-robin when both are pending. The selected transaction owns the bridge through final R handshake or B handshake. No one-beat-per-cycle throughput guarantee is made; APB waits and AXI backpressure determine completion.
+AR/AW arbitration is round-robin when both are pending. One preference bit decides a tie: it selects AR after reset, becomes AW when a read completes (final R handshake) and becomes AR when a write completes (B handshake). The direction that completed last therefore never wins the next tie, so neither direction is served twice in a row while the other waits. A request that is pending alone is granted at once and only sets the preference through its completion. Example (DEC-018):
+
+| Sequence after reset | Preference before the tie | Next tie grants |
+|---|---|---|
+| First tie | AR | AR |
+| AW alone, write completes, then a tie | AR | AR |
+| AR alone, read completes, then a tie | AW | AW |
+| Tie granted to AR, read completes, then a tie | AW | AW |
+
+The selected transaction owns the bridge through final R handshake or B handshake. No one-beat-per-cycle throughput guarantee is made; APB waits and AXI backpressure determine completion.
 
 ### 10.5 Memories and storage
 
@@ -592,6 +601,7 @@ No exceptions are approved. A later exception requires exact endpoints, mode, ra
 | DEC-015 | Decision | Use VLSIT v2 rule checks and the available Verilator/slang lint flow without project-specific waivers. | Any lint finding must be fixed or reported under the skill rules. | User approved on 2026-10-25. |
 | DEC-016 | Decision | Use a single active-low reset synchronous to CLK-AXI; do not instantiate an internal clock/reset synchronizer. | The SoC supplies a reset already synchronous to CLK-AXI and coordinates reset with the AXI Manager/APB fabric. | User directed one synchronous clock domain and no internal synchronizer on 2026-10-25. |
 | DEC-017 | Decision | Assume the AXI Manager follows AXI4 WLAST/AWLEN and WSTRB rules; do not define RTL recovery for malformed write traffic. | Malformed writes are outside the guaranteed profile; APB side effects and recovery are unspecified. | User selected the legal-manager assumption on 2026-10-25. |
+| DEC-018 | Decision | REQ-FUNC-003 tie rule: after each completed transaction the next tie goes to the direction opposite to the one that completed; the first tie after reset goes to AR. | Replaces the ambiguous wording "flip the next tie preference"; matches the RTL (`m_axi2apb_apb_ctrl` preference register) and the round-robin intent of DEC-003. No RTL change. | Engineer decision on BUG-002, 2026-12-18. |
 | ASM-001 | Assumption | Reset cancels local state without replay/rollback. | Requires coordinated system reset. | Integration confirmation needed. |
 | ASM-002 | TBD | Clock frequency, throughput, latency. | No measurable performance target or executable SDC. | System owner input needed. |
 | ASM-003 | TBD | PPA corner/library, area and power goals. | No quantitative PPA signoff. | Implementation targets needed. |

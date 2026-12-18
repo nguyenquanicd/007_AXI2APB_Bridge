@@ -4,7 +4,7 @@
 |---|---|
 | Document | `sim/docs/bug_report.md` |
 | IP | AXI2APB Bridge, `m_axi2apb_bridge`, commit `6c798c4d7179025f0ae1c8bf89ee5a12a9686cb7` |
-| Version | 0.5 |
+| Version | 0.6 |
 | Date | 2026-12-18 |
 | Status | Bản phân tích chờ quyết định của kỹ sư |
 | Author | AI-generated, Codex (GPT-6) |
@@ -17,7 +17,7 @@
 | Bug ID | Title | Severity | Classification | Proposed action | Engineer Confirmation | Status |
 |---|---|---|---|---|---|---|
 | BUG-001 | Địa chỉ APB của beat ghi đi trước dữ liệu một beat | High | RTL defect | Fix RTL | Fix RTL | Closed |
-| BUG-002 | Quy tắc cập nhật ưu tiên AR/AW sau giao dịch không tranh chấp | Medium | Specification ambiguity | Need more info | Pending | Open |
+| BUG-002 | Quy tắc cập nhật ưu tiên AR/AW sau giao dịch không tranh chấp | Medium | Specification ambiguity | Update document | Update document | Closed |
 | BUG-003 | ID width ngoài miền hợp lệ vẫn elaboration thành công | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
 | BUG-004 | Nhiều waveform APB mâu thuẫn với điều kiện hoàn thành | Medium | Specification defect | Update document | Pending | Open |
 | BUG-005 | Waveform AXI minh họa payload hoặc VALID đổi trước handshake | Medium | Specification defect | Update document | Pending | Open |
@@ -35,9 +35,9 @@
 | High | 1 |
 | Medium | 8 |
 | Low | 0 |
-| Pending confirmation | 3 |
-| Engineer confirmed | 6 |
-| Closed | 6 |
+| Pending confirmation | 2 |
+| Engineer confirmed | 7 |
+| Closed | 7 |
 
 ## 3. Bugs
 
@@ -78,22 +78,22 @@
 | Found by | Đối chiếu REQ-FUNC-003 và §10.4 với thanh ghi ưu tiên. |
 | Testcase | CFG-BASE, reset, hoàn thành một ghi khi chỉ AW pending, sau đó đưa AR và AW cùng pending. |
 | Seed | not random |
-| Log | Chưa có log mô phỏng. Xem bằng chứng review tĩnh. |
+| Log | `sim/docs/bug_fix/BUG-002/arb_tie_check.txt:4` (trường hợp phân biệt hai cách hiểu: AW đơn lẻ hoàn thành rồi tie, RTL cấp AR). |
 | Reproduction | Đọc `spec/AXI2APB_Bridge_Design_Specification.md:118,372` và `rtl/m_axi2apb_apb_ctrl.sv:225`. Không chạy mô phỏng. |
 | Symptom | RTL giữ ưu tiên AR sau giao dịch AW đơn lẻ, nên AR thắng lần tranh chấp kế tiếp. Đảo bit theo nghĩa đen của REQ-FUNC-003 sẽ cho AW thắng. |
 | Expected | REQ-FUNC-003 dùng cụm “flip the next tie preference after each completed transaction”. §10.4 gọi là round-robin nhưng thiếu ví dụ có giao dịch đơn lẻ trước lần tie. |
 | Root-cause analysis | `spec/AXI2APB_Bridge_Design_Specification.md:118` chưa làm rõ quan hệ giữa đổi ưu tiên và loại giao dịch đã xong. `rtl/m_axi2apb_apb_ctrl.sv:229` đặt ưu tiên cho hướng đối diện với giao dịch vừa hoàn thành. |
-| Evidence | Trace tĩnh từ reset và hai nhánh cập nhật ưu tiên; chưa có waveform thực thi. |
+| Evidence | Trace tĩnh từ reset và hai nhánh cập nhật ưu tiên; chưa có waveform thực thi. Kiểm tra 2026-12-18 bằng testbench `sim/docs/bug_fix/BUG-002/tb_arb_bug002.sv` (Icarus Verilog 14.0) trên RTL `2002ef3`: cả năm chuỗi của §10.4 cho kết quả đúng như spec mới, RESULT: PASS (`sim/docs/bug_fix/BUG-002/arb_tie_check.txt:3-8`). Cách hiểu "đảo bit" theo nghĩa đen sẽ cấp AW ở dòng 4; RTL cấp AR. |
 | Classification | Specification ambiguity |
 | Confidence | INFERENCE (hai cách hiểu, hành vi mã nguồn đã đối chiếu) |
 | Severity | Medium |
-| Proposed action | Need more info — Chốt một quy tắc. Sau khi yêu cầu rõ, kiểm tra cả AW-only → tie và AR-only → tie, cùng tie đầu sau reset. Sửa RTL hoặc câu REQ-FUNC-003 theo quyết định của chủ spec. |
+| Proposed action | Update document — Viết lại REQ-FUNC-003 theo round-robin mà RTL đang thực hiện: tie kế tiếp thuộc hướng ngược với giao dịch vừa hoàn thành; tie đầu sau reset thuộc AR. |
 | Conclusion | Hai cách hiểu đều cho AR thắng tie đầu sau reset, nhưng có thể cho kết quả khác khi trước đó chỉ có một hướng pending. |
-| Engineer Confirmation | Pending |
-| Engineer |  |
-| Date |  |
-| Resolution |  |
-| Status | Open |
+| Engineer Confirmation | Update document |
+| Engineer | Designer (confirmed in chat, 2026-12-18) |
+| Date | 2026-12-18 |
+| Resolution | `spec/AXI2APB_Bridge_Design_Specification.md` lên phiên bản 0.2: REQ-FUNC-003 (dòng 118) thay cụm "flip the next tie preference" bằng quy tắc rõ ràng (sau khi đọc xong thì AW thắng tie kế tiếp, sau khi ghi xong thì AR thắng; tie đầu sau reset thuộc AR; giao dịch pending một mình không đổi quy tắc); §10.4 mô tả bit ưu tiên và thêm bảng ví dụ bốn chuỗi; thêm DEC-018 ghi quyết định. Không sửa RTL. Còn mở: chú thích `rtl/m_axi2apb_apb_ctrl.sv:91` ("alternate preference after each completed transaction") vẫn dùng cách diễn đạt cũ; quyết định Update document không cho phép sửa RTL, nên cần một thay đổi RTL riêng nếu muốn đồng bộ chú thích. Commit: (pending). |
+| Status | Closed |
 
 ### BUG-003 ID width ngoài miền hợp lệ vẫn elaboration thành công
 

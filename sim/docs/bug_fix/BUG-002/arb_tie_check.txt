@@ -1,0 +1,8 @@
+BUG-002 tie-rule check, Icarus Verilog 14.0 (devel), RTL at 2002ef3, spec v0.2 section 10.4
+$ iverilog -g2012 -s tb_arb_bug002 <rtl/filelist.f files> sim/docs/bug_fix/BUG-002/tb_arb_bug002.sv && vvp -n
+First tie after reset                            next tie grants AR (expected AR)       OK
+AW alone, write completes, then a tie            next tie grants AR (expected AR)       OK
+AR alone, read completes, then a tie             next tie grants AW (expected AW)       OK
+Tie (AR), both complete, then a tie              next tie grants AR (expected AR)       OK
+Tie granted to AR, read completes, then a tie    next tie grants AW (expected AW)       OK
+RESULT: PASS
