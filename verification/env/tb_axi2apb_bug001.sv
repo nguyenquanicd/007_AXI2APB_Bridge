@@ -8,6 +8,8 @@
  *                  T_WR_INCR4K  INCR 2 beats ending at the 4 KiB boundary (0x2FF8), APB wait states
  *                  T_RD_INCR2   INCR 2-beat read at 0x2000 (neighbor: read path unchanged)
  *                Prints "TEST <name> PASS" or "TEST <name> FAIL (<n> errors)".
+ *                A PASS ends with $finish (exit status 0); a FAIL or timeout ends with
+ *                $fatal(1, ...) so the simulator exits with a nonzero status (BUG-008).
  */
 `timescale 1ns/1ps
 
@@ -215,15 +217,19 @@ module tb_axi2apb_bug001;
     if (n_obs != n_exp) begin
       $display("ERROR: %0d APB transfers observed, %0d expected", n_obs, n_exp); errors++;
     end
-    if (errors == 0) $display("TEST %s PASS", test_name);
-    else             $display("TEST %s FAIL (%0d errors)", test_name, errors);
-    $finish;
+    if (errors == 0) begin
+      $display("TEST %s PASS", test_name);
+      $finish;
+    end else begin
+      $display("TEST %s FAIL (%0d errors)", test_name, errors);
+      $fatal(1, "TEST %s FAIL", test_name);
+    end
   end
 
   initial begin
     #20000;
     $display("TEST %s FAIL (timeout)", test_name);
-    $finish;
+    $fatal(1, "TEST %s FAIL (timeout)", test_name);
   end
 
 endmodule

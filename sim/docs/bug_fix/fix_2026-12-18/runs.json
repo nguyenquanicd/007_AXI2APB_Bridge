@@ -1,0 +1,53 @@
+{
+  "max_tests": 5,
+  "runs": [
+    {
+      "run_id": "B007-BEF-01",
+      "test": "CHK_MAKE_VERIFY",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "B007-AFT-01",
+      "test": "CHK_MAKE_VERIFY",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "B008-BEF-01",
+      "test": "CHK_SIM_EXIT_STATUS",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "B008-AFT-01",
+      "test": "CHK_SIM_EXIT_STATUS",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "after",
+      "result": "PASS"
+    },
+    {
+      "run_id": "B009-BEF-01",
+      "test": "CHK_MAKE_LINT",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "before",
+      "result": "FAIL"
+    },
+    {
+      "run_id": "B009-AFT-01",
+      "test": "CHK_MAKE_LINT",
+      "config": "CFG-BASE-ID4",
+      "seed": "none",
+      "rtl": "after",
+      "result": "PASS"
+    }
+  ]
+}

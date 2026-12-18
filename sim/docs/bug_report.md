@@ -4,7 +4,7 @@
 |---|---|
 | Document | `sim/docs/bug_report.md` |
 | IP | AXI2APB Bridge, `m_axi2apb_bridge`, commit `6c798c4d7179025f0ae1c8bf89ee5a12a9686cb7` |
-| Version | 0.4 |
+| Version | 0.5 |
 | Date | 2026-12-18 |
 | Status | Bản phân tích chờ quyết định của kỹ sư |
 | Author | AI-generated, Codex (GPT-6) |
@@ -22,9 +22,9 @@
 | BUG-004 | Nhiều waveform APB mâu thuẫn với điều kiện hoàn thành | Medium | Specification defect | Update document | Pending | Open |
 | BUG-005 | Waveform AXI minh họa payload hoặc VALID đổi trước handshake | Medium | Specification defect | Update document | Pending | Open |
 | BUG-006 | RTL rule checker báo 16 lỗi COM-13 | Medium | RTL defect | Fix RTL | Fix RTL | Closed |
-| BUG-007 | make verify skips the existing regression | Medium | Tool or flow issue | Wire the target to the directed regression | Pending | Open |
-| BUG-008 | Failed simulations exit with process status zero | Medium | Testbench defect | Propagate failure to the caller | Pending | Open |
-| BUG-009 | make lint fails on the comment lines of rtl/filelist.f | Medium | Tool or flow issue | Fix the filelist comment syntax | Pending | Open |
+| BUG-007 | make verify skips the existing regression | Medium | Tool or flow issue | Wire the target to the directed regression | Fix RTL | Open |
+| BUG-008 | Failed simulations exit with process status zero | Medium | Testbench defect | Propagate failure to the caller | Fix RTL | Open |
+| BUG-009 | make lint fails on the comment lines of rtl/filelist.f | Medium | Tool or flow issue | Fix the filelist comment syntax | Fix RTL | Open |
 
 ## 2. Summary
 
@@ -35,8 +35,8 @@
 | High | 1 |
 | Medium | 8 |
 | Low | 0 |
-| Pending confirmation | 6 |
-| Engineer confirmed | 3 |
+| Pending confirmation | 3 |
+| Engineer confirmed | 6 |
 | Closed | 3 |
 
 ## 3. Bugs
@@ -218,16 +218,16 @@
 | Symptom | `make verify` is advertised as compile-and-run, but its only recipe prints that no testbench exists. The directed testbench is already present and was run directly in this review. |
 | Expected | REQ-VER-002 in `spec/AXI2APB_Bridge_Design_Specification.md:139` requires a Makefile entry point for verification. `Makefile:29` advertises compile and execution. |
 | Root-cause analysis | `Makefile:21` leaves TB_TOP unset for simulation and `Makefile:38` only echoes a message. Neither the simulator nor `verification/env/tb_axi2apb_bug001.sv:14` is referenced by the target. |
-| Evidence | The entire recipe and the independently executed directed suite are retained in the recheck logs. Reconfirmed 2026-12-18 on this host with GNU Make 4.4.1 (MSYS2): the target prints the message and exits 0 (`sim/docs/bug_fix/recheck_2026-12-18/make_verify.txt:2-3`). |
+| Evidence | The entire recipe and the independently executed directed suite are retained in the recheck logs. Reconfirmed 2026-12-18 on this host with GNU Make 4.4.1 (MSYS2): the target prints the message and exits 0 (`sim/docs/bug_fix/recheck_2026-12-18/make_verify.txt:2-3`). After the fix, ledger `sim/docs/bug_fix/fix_2026-12-18/runs.json`: B007-BEF-01 FAIL (`sim/docs/bug_fix/recheck_2026-12-18/make_verify.txt:2-3`, no test run, exit 0) -> B007-AFT-01 PASS (`sim/docs/bug_fix/fix_2026-12-18/make_verify_after.txt:3-9`, 5 passed, 0 failed, exit 0). Controls: a known FAIL, an empty TESTS list and a PASS+FAIL mix all make the target exit 2 (`sim/docs/bug_fix/fix_2026-12-18/make_verify_controls.txt`). |
 | Classification | Tool or flow issue |
 | Confidence | FACT (Makefile recipe and testbench inventory checked from files). |
 | Severity | Medium. Automation can see a successful recipe with zero cases executed. |
 | Proposed action | Wire the target to compile and run the named cases. Qualify it with a known PASS and a known FAIL. |
 | Conclusion | The project entry point does not execute the existing suite. |
-| Engineer Confirmation | Pending |
-| Engineer |   |
-| Date |   |
-| Resolution |   |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Designer (confirmed in chat, 2026-12-18) |
+| Date | 2026-12-18 |
+| Resolution | `Makefile`: `verify` compiles `tb_axi2apb_bug001` with iverilog from the filelist sources and runs `TESTS` (default: the five directed cases). A case passes only when vvp exits 0 and its log has `TEST <name> PASS`; the target fails when any case fails or when no case ran. The Makefile also sets TMP/TEMP to the simulation folder when they are unset, because MSYS2 make starts with them empty and iverilog then cannot create temporary files. `README.md` documents `make verify`. Fail-before: B007-BEF-01; pass-after: B007-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: (pending). |
 | Status | Open |
 
 ### BUG-008 Failed simulations exit with process status zero
@@ -245,16 +245,16 @@
 | Symptom | The testbench reports `TEST UNKNOWN_SELECTOR_CONTROL FAIL (1 errors)` and the executable returns 0. |
 | Expected | Per VLSIT verification rule R-100, a failed test must be reported as failed. A caller determining success from process status needs a nonzero result or a runner that enforces the printed verdict. |
 | Root-cause analysis | `verification/env/tb_axi2apb_bug001.sv:219` prints a failure and line 220 unconditionally calls `$finish`. The timeout branch at lines 225–226 uses the same pattern. |
-| Evidence | The current negative control logs an error, a FAIL verdict, and `exit: 0` in the same run. The recheck evaluated the verdict independently of process status. Reconfirmed 2026-12-18 with Icarus Verilog 14.0 (devel): `+TEST=NOPE` prints FAIL and vvp exits 0; the passing control also exits 0 (`sim/docs/bug_fix/recheck_2026-12-18/bug008_exit_status.txt:4-8`). Icarus compiled the bench without a crash on this host. |
+| Evidence | The current negative control logs an error, a FAIL verdict, and `exit: 0` in the same run. The recheck evaluated the verdict independently of process status. Reconfirmed 2026-12-18 with Icarus Verilog 14.0 (devel): `+TEST=NOPE` prints FAIL and vvp exits 0; the passing control also exits 0 (`sim/docs/bug_fix/recheck_2026-12-18/bug008_exit_status.txt:4-8`). Icarus compiled the bench without a crash on this host. After the fix (Icarus Verilog 14.0): the failing control exits 1 and the passing case exits 0 (`sim/docs/bug_fix/fix_2026-12-18/bug008_exit_status_after.txt:2-9`). Ledger `sim/docs/bug_fix/fix_2026-12-18/runs.json`: B008-BEF-01 FAIL (`sim/docs/bug_fix/recheck_2026-12-18/bug008_exit_status.txt:2-5`) -> B008-AFT-01 PASS. Not rerun with Verilator: the Verilator C++ build on this host failed at link time (toolchain issue), so the Verilator exit status after the fix is not verified here. |
 | Classification | Testbench defect |
 | Confidence | FACT (observed in current simulation). |
 | Severity | Medium. A caller that consumes only process status can accept failed tests. |
 | Proposed action | Propagate a nonzero failure outcome from the bench or the documented runner. Repeat the negative control and run a known passing case as a control. |
 | Conclusion | Testbench failure is currently visible only in text output. |
-| Engineer Confirmation | Pending |
-| Engineer |   |
-| Date |   |
-| Resolution |   |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Designer (confirmed in chat, 2026-12-18) |
+| Date | 2026-12-18 |
+| Resolution | `verification/env/tb_axi2apb_bug001.sv`: a PASS still ends with `$finish`; a FAIL and the timeout now print the same `TEST <name> FAIL` line and then call `$fatal(1, ...)`, so the simulator exits nonzero. Fail-before: B008-BEF-01; pass-after: B008-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: (pending). |
 | Status | Open |
 
 
@@ -273,16 +273,16 @@
 | Symptom | The lint script stops before Verilator starts: `ERROR: file(s) in the filelist not found: # Master filelist: ...`. Make reports `Makefile:32: lint] Error 2` and exits 2, so no lint result is produced through the documented entry point. |
 | Expected | REQ-VER-002 (`spec/AXI2APB_Bridge_Design_Specification.md:139`) and DEC-015 require the Makefile lint flow to run. The generator's own filelist template writes comments with `//`. |
 | Root-cause analysis | `rtl/filelist.f:1-3` write comments with `#`. `vlsit_lint_rtl.py:250` (vlsit-rtl-generator skill) strips only `//` comments, as its filelist template at `:224` does, so the three comment lines are read as file names. Verilator `-f` files also take `//` comments, not `#`. slang accepts `#`, which is why the slang sweeps passed. |
-| Evidence | `make lint` output in `sim/docs/bug_fix/recheck_2026-12-18/make_lint.txt:1-4`. Direct Verilator lint of the four RTL files (ID width 1, 4, 16) runs and reports only the known `i_axi_wlast` UNUSEDSIGNAL warning (`sim/docs/bug_fix/BUG-001/lint_after_id*.log`, kept locally because `.gitignore` excludes `*.log`). |
+| Evidence | `make lint` output in `sim/docs/bug_fix/recheck_2026-12-18/make_lint.txt:1-4`. Direct Verilator lint of the four RTL files (ID width 1, 4, 16) runs and reports only the known `i_axi_wlast` UNUSEDSIGNAL warning (`sim/docs/bug_fix/BUG-001/lint_after_id*.log`, kept locally because `.gitignore` excludes `*.log`). After the fix: `make lint` runs Verilator on the four files and reports 0 errors and the known `i_axi_wlast` warning, exit 0 (`sim/docs/bug_fix/fix_2026-12-18/make_lint_after.txt`). slang still rejects ID width 0 and 17 and accepts 4 with the `//` comments. Ledger `sim/docs/bug_fix/fix_2026-12-18/runs.json`: B009-BEF-01 FAIL (`sim/docs/bug_fix/recheck_2026-12-18/make_lint.txt:3`) -> B009-AFT-01 PASS. |
 | Classification | Tool or flow issue |
 | Confidence | FACT (command run, script and filelist read). |
 | Severity | Medium. The documented lint entry point gives no lint result, and the RTL lint status can only be obtained by calling Verilator by hand. |
 | Proposed action | Change the three `#` comments in `rtl/filelist.f` to `//`, then rerun `make lint` and confirm one known warning and no error. Alternatively, teach the lint script to skip `#` lines; that is a skill change outside this IP. |
 | Conclusion | The lint step of the project flow is broken; it is not an RTL defect. |
-| Engineer Confirmation | Pending |
-| Engineer |   |
-| Date |   |
-| Resolution |   |
+| Engineer Confirmation | Fix RTL |
+| Engineer | Designer (confirmed in chat, 2026-12-18) |
+| Date | 2026-12-18 |
+| Resolution | `rtl/filelist.f:1-3`: comments changed from `#` to `//`, the form the VLSIT lint script and Verilator `-f` files accept. The file list itself is unchanged. Fail-before: B009-BEF-01; pass-after: B009-AFT-01. Decision recorded as `Fix RTL` because the report format has no testbench or flow decision; no design RTL changed. Commit: (pending). |
 | Status | Open |
 
 ## 4. Closing rules

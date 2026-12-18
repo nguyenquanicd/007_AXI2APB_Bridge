@@ -1,0 +1,7 @@
+$ make lint   (GNU Make 4.4.1, after BUG-009 fix)
+C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe C:/Users/PC/.dsh/skills/vlsit-rtl-generator/scripts/vlsit_lint_rtl.py lint rtl/filelist.f --top m_axi2apb_bridge --tool verilator
+tool: verilator (LINT) | top: m_axi2apb_bridge | files: 4
+%Warning-UNUSEDSIGNAL: m_axi2apb_bridge.sv:37:36: Signal is not used: 'i_axi_wlast'
+log: C:\HQuan\102_MyGithub\VLSIT_OPEN_IP_CORE\007_AXI2APB_Bridge\rtl\lint_verilator_2.log
+RESULT: PASS (0 errors, 1 warnings)
+make exit: 0

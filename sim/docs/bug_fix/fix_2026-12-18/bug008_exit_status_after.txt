@@ -1,0 +1,9 @@
+Icarus Verilog 14.0 (devel), testbench after BUG-008 fix
+$ vvp -n tb_axi2apb_bug001.vvp +TEST=UNKNOWN_SELECTOR_CONTROL
+ERROR unknown test UNKNOWN_SELECTOR_CONTROL
+TEST UNKNOWN_SELECTOR_CONTROL FAIL (1 errors)
+FATAL: verification/env/tb_axi2apb_bug001.sv:225: TEST UNKNOWN_SELECTOR_CONTROL FAIL
+exit: 1
+$ vvp -n tb_axi2apb_bug001.vvp +TEST=T_WR_INCR2
+TEST T_WR_INCR2 PASS
+exit: 0

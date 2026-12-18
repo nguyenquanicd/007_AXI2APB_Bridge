@@ -1,0 +1,17 @@
+$ make verify TESTS=UNKNOWN_SELECTOR_CONTROL   (known FAIL control)
+FAIL UNKNOWN_SELECTOR_CONTROL (log: verification/sim/tb_axi2apb_bug001/UNKNOWN_SELECTOR_CONTROL.log)
+verify: 0 passed, 1 failed
+make: *** [Makefile:53: verify] Error 1
+make exit: 2
+
+$ make verify TESTS=   (no test selected must not succeed)
+verify: 0 passed, 0 failed
+make: *** [Makefile:53: verify] Error 1
+make exit: 2
+
+$ make verify TESTS="T_WR_INCR2 UNKNOWN_SELECTOR_CONTROL"   (one PASS, one FAIL)
+PASS T_WR_INCR2
+FAIL UNKNOWN_SELECTOR_CONTROL (log: verification/sim/tb_axi2apb_bug001/UNKNOWN_SELECTOR_CONTROL.log)
+verify: 1 passed, 1 failed
+make: *** [Makefile:53: verify] Error 1
+make exit: 2

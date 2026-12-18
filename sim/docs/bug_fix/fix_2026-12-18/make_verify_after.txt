@@ -1,0 +1,9 @@
+$ make verify   (GNU Make 4.4.1, MSYS2, after BUG-007/008 fix)
+iverilog -g2012 -o verification/sim/tb_axi2apb_bug001/tb_axi2apb_bug001.vvp -s tb_axi2apb_bug001 rtl/m_axi2apb_apb_ctrl.sv rtl/m_axi2apb_rd_seq.sv rtl/m_axi2apb_wr_seq.sv rtl/m_axi2apb_bridge.sv verification/env/tb_axi2apb_bug001.sv
+PASS T_WR_INCR2
+PASS T_WR_WRAP4
+PASS T_WR_FIXED2
+PASS T_WR_INCR4K
+PASS T_RD_INCR2
+verify: 5 passed, 0 failed
+make exit: 0
