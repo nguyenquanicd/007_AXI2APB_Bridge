@@ -187,7 +187,7 @@
 | Testcase | Review lint bốn tệp RTL đang active, không seed. |
 | Seed | not random |
 | Log | `review/axi2apb_static_checks.txt:74` |
-| Reproduction | Từ thư mục IP, chạy `python C:/Users/PC/.agents/skills/vlsit-rtl-generator/scripts/vlsit_rtl_check.py check rtl`. |
+| Reproduction | Từ thư mục IP, chạy `python tools/.agents/skills/vlsit-rtl-generator/scripts/vlsit_rtl_check.py check rtl`. |
 | Symptom | Tool báo 16 ERROR cùng mã COM-13, exit 1. Đây là lỗi tuân thủ quy tắc coding. |
 | Expected | `spec/AXI2APB_Bridge_Design_Specification.md:591` yêu cầu báo hoặc xử lý phát hiện lint và không có waiver riêng cho IP. |
 | Root-cause analysis | `rtl/m_axi2apb_rd_seq.sv:198` và `rtl/m_axi2apb_wr_seq.sv:194` là các trường hợp gán cùng đích qua các nhánh độc lập. Các khối tuần tự cập nhật state/data cũng bị tool đánh dấu. Xem từng vị trí trong log. |

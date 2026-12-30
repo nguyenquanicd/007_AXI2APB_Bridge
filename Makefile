@@ -1,8 +1,8 @@
 # 007_AXI2APB_Bridge - RTL lint, rule check and regression.
 # Run with GNU make (MSYS2/Git Bash on Windows). OSS CAD Suite is used for Verilator/slang/iverilog.
-PY       ?= C:/Users/PC/AppData/Local/Programs/Python/Python312/python.exe
-SKILL    ?= C:/Users/PC/.dsh/skills/vlsit-rtl-generator/scripts
-OSSCAD   ?= C:/Tools/oss-cad-suite
+PY       ?= python
+SKILL    ?= tools/.dsh/skills/vlsit-rtl-generator/scripts
+OSSCAD   ?= tools/oss-cad-suite
 
 # Put OSS CAD Suite bin/ and lib/ on PATH so iverilog/vvp find their DLLs.
 ifneq ($(strip $(OSSCAD)),)
@@ -24,7 +24,7 @@ TB_TOP   := tb_axi2apb_bug001
 TB_SRCS  := verification/env/tb_axi2apb_bug001.sv
 SIM_DIR  := verification/sim/$(TB_TOP)
 # iverilog needs a writable temporary folder; MSYS2 make can start with TMP/TEMP unset,
-# and iverilog then falls back to C:\TEMP, which may not exist.
+# and iverilog then falls back to TEMP, which may not exist.
 ifeq ($(strip $(TMP)),)
   export TMP  := $(CURDIR)/$(SIM_DIR)
   export TEMP := $(TMP)
